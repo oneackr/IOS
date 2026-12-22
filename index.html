@@ -181,14 +181,6 @@
     }
     .lightbox img { max-width: 100%; max-height: 68%; border-radius: 12px; }
     .lightbox-cap { color: #f2f2f7; font-size: 13px; margin-top: 12px; text-align: center; }
-    const PHOTOS = [
-      { src: "25a1e545-676a-4e0d-b315-533502a906cd.jpg" },
-      { src: "61f93fa7-4773-467e-a103-559f386533c7.jpg" },
-      { src: "03254d87-be8a-4346-82ab-365f491b4d1d.jpg" },
-      { src: "51217075-4f48-42d9-86f7-7af31d35811e.jpg" },
-      { src: "c7713e2c-ab8c-4c2d-8d40-e453f4118bcc.jpg" },
-      { src: "ecc44001-f797-4e6b-b093-e955f4d5a881.jpg" }
-    ];
 
     /* 캘린더 */
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; background: #fff; padding: 12px; border-radius: 16px; }
@@ -489,9 +481,12 @@
     ];
 
     const PHOTOS = [
-      { src: "wallpaper.jpg", caption: "배경화면" },
-      { src: "", caption: "사진 2" },
-      { src: "", caption: "사진 3" }
+      { src: "25a1e545-676a-4e0d-b315-533502a906cd.jpg" },
+      { src: "61f93fa7-4773-467e-a103-559f386533c7.jpg" },
+      { src: "03254d87-be8a-4346-82ab-365f491b4d1d.jpg" },
+      { src: "51217075-4f48-42d9-86f7-7af31d35811e.jpg" },
+      { src: "c7713e2c-ab8c-4c2d-8d40-e453f4118bcc.jpg" },
+      { src: "ecc44001-f797-4e6b-b093-e955f4d5a881.jpg" }
     ];
 
     const APPLE_PLAYLISTS = [
@@ -630,14 +625,15 @@
     });
 
     const pGrid = document.getElementById("photo-grid");
-    PHOTOS.forEach(function (p) {
+    PHOTOS.forEach(function (p, idx) {
+      const label = p.caption || ("사진 " + (idx + 1));
       const tile = document.createElement("div");
       tile.className = "photo-tile";
-      tile.innerHTML = p.src ? '<img src="' + p.src + '" alt="" onerror="this.parentNode.textContent=\'' + p.caption + '\'">' : p.caption;
+      tile.innerHTML = p.src ? '<img src="' + p.src + '" alt="" onerror="this.parentNode.textContent=\'' + label + '\'">' : label;
       tile.addEventListener("click", function () {
         if (!p.src) return;
         document.getElementById("lightbox-img").src = p.src;
-        document.getElementById("lightbox-cap").textContent = p.caption;
+        document.getElementById("lightbox-cap").textContent = p.caption || "";
         document.getElementById("lightbox").classList.remove("hidden");
       });
       pGrid.appendChild(tile);
@@ -713,37 +709,3 @@
       document.getElementById("mini-title").textContent = t.title;
       document.getElementById("mini-artist").textContent = t.artist;
       if (t.embedUrl) {
-        document.getElementById("apple-embed-wrap").innerHTML = '<iframe allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" frameborder="0" height="175" style="width:100%;overflow:hidden;border-radius:12px;" src="' + t.embedUrl + '"></iframe>';
-      }
-      if (t.audio) {
-        musicAudio.src = t.audio;
-        musicAudio.play().catch(function () {});
-        document.getElementById("mini-play-btn").textContent = "❚❚";
-      }
-    }
-    document.getElementById("pl-search").addEventListener("input", renderMusicList);
-    document.getElementById("btn-back-pl").addEventListener("click", function () {
-      document.getElementById("music-detail-view").classList.add("hidden");
-      document.getElementById("music-list-view").classList.remove("hidden");
-    });
-    document.getElementById("btn-play-pl").addEventListener("click", function () {
-      if (APPLE_PLAYLISTS[curPlIdx].tracks.length) playTrack(curPlIdx, 0);
-    });
-    document.getElementById("btn-shuffle").addEventListener("click", function () {
-      const list = APPLE_PLAYLISTS[curPlIdx].tracks;
-      if (list.length) playTrack(curPlIdx, Math.floor(Math.random() * list.length));
-    });
-    document.getElementById("mini-play-btn").addEventListener("click", function () {
-      if (!musicAudio.src) return;
-      if (musicAudio.paused) { musicAudio.play().catch(function () {}); document.getElementById("mini-play-btn").textContent = "❚❚"; }
-      else { musicAudio.pause(); document.getElementById("mini-play-btn").textContent = "▶"; }
-    });
-    document.getElementById("mini-next-btn").addEventListener("click", function () {
-      const list = APPLE_PLAYLISTS[curPlIdx].tracks;
-      if (list.length) playTrack(curPlIdx, (curTrackIdx + 1) % list.length);
-    });
-    renderMusicList();
-  });
-</script>
-</body>
-</html>

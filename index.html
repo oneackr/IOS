@@ -682,4 +682,174 @@
     });
 
     const pGrid = document.getElementById("photo-grid");
-    PHOTOS.forEach(function (p, idx
+    PHOTOS.forEach(function (p, idx) {
+      const label = p.caption || ("사진 " + (idx + 1));
+      const tile = document.createElement("div");
+      tile.className = "photo-tile";
+      tile.innerHTML = p.src ? '<img src="' + p.src + '" alt="" onerror="this.parentNode.textContent=\'' + label + '\'">' : label;
+      tile.addEventListener("click", function () {
+        if (!p.src) return;
+        document.getElementById("lightbox-img").src = p.src;
+        document.getElementById("lightbox-cap").textContent = p.caption || "";
+        document.getElementById("lightbox").classList.remove("hidden");
+      });
+      pGrid.appendChild(tile);
+    });
+    document.getElementById("lightbox").addEventListener("click", function () {
+      document.getElementById("lightbox").classList.add("hidden");
+    });
+
+    function toIso(y, m, d) {
+      return y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+    }
+
+    function getItemsForDate(iso) {
+      return CALENDAR_ITEMS.filter(function (it) {
+        return it.start <= iso && iso <= it.end;
+      });
+    }
+
+    function renderCalendar() {
+      const meta = MONTHS[curMonthIdx];
+      document.getElementById("cal-month-title").textContent = meta.year + "년 " + meta.month + "월";
+
+      const grid = document.getElementById("cal-grid");
+      grid.innerHTML = "";
+      ["일", "월", "화", "수", "목", "금", "토"].forEach(function (d) {
+        grid.innerHTML += '<div class="cal-h">' + d + '</div>';
+      });
+      for (let i = 0; i < meta.startDow; i++) {
+        grid.innerHTML += '<div></div>';
+      }
+
+      for (let d = 1; d <= meta.days; d++) {
+        const iso = toIso(meta.year, meta.month, d);
+        const items = getItemsForDate(iso);
+        const colors = items.map(function (it) { return it.color; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+        const el = document.createElement("div");
+        el.className = "cal-d" + (colors.length ? " has-dot" : "") + (iso === selectedIso ? " sel" : "");
+        const dotsHtml = colors.map(function (c) { return '<span class="cal-dot ' + c + '"></span>'; }).join("");
+        el.innerHTML = '<span>' + d + '</span><span class="cal-dots">' + dotsHtml + '</span>';
+        el.addEventListener("click", function () {
+          selectedIso = iso;
+          renderCalendar();
+        });
+        grid.appendChild(el);
+      }
+
+      const parts = selectedIso.split("-");
+      const selItems = getItemsForDate(selectedIso);
+      const box = document.getElementById("cal-box");
+      if (!selItems.length) {
+        box.textContent = Number(parts[1]) + "월 " + Number(parts[2]) + "일 · 기록 없음";
+      } else {
+        box.innerHTML = "<strong>" + Number(parts[1]) + "월 " + Number(parts[2]) + "일</strong><br>" +
+          selItems.map(function (it) {
+            return '<div style="margin-top:6px;display:flex;align-items:center;gap:6px;"><span class="cal-dot ' + it.color + '"></span><span>' + it.label + '</span></div>';
+          }).join("");
+      }
+    }
+
+    document.getElementById("cal-prev").addEventListener("click", function () {
+      if (curMonthIdx > 0) {
+        curMonthIdx--;
+        selectedIso = toIso(MONTHS[curMonthIdx].year, MONTHS[curMonthIdx].month, 1);
+        renderCalendar();
+      }
+    });
+    document.getElementById("cal-next").addEventListener("click", function () {
+      if (curMonthIdx < MONTHS.length - 1) {
+        curMonthIdx++;
+        selectedIso = toIso(MONTHS[curMonthIdx].year, MONTHS[curMonthIdx].month, 1);
+        renderCalendar();
+      }
+    });
+    renderCalendar();
+
+    function renderMusicList() {
+      const q = (document.getElementById("pl-search").value || "").trim().toLowerCase();
+      const items = APPLE_PLAYLISTS.map(function (p, i) { return Object.assign({}, p, { i: i }); })
+        .filter(function (p) { return !q || p.name.toLowerCase().includes(q); });
+      const wrap = document.getElementById("music-pl-list");
+      wrap.innerHTML = "";
+      items.forEach(function (p) {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0f0f3;cursor:pointer;";
+        row.innerHTML =
+          '<div style="width:52px;height:52px;border-radius:10px;background:#f2f2f7;display:grid;place-items:center;font-size:20px;color:#fa233b;flex-shrink:0;overflow:hidden;">' +
+          (p.cover ? '<img src="' + p.cover + '" style="width:100%;height:100%;object-fit:cover;">' : p.badge) +
+          '</div><div style="flex:1;font-size:15px;font-weight:600;">' + p.name + '</div><span style="color:#c7c7cc;font-size:18px;">›</span>';
+        row.addEventListener("click", function () { openPlaylistDetail(p.i); });
+        wrap.appendChild(row);
+      });
+    }
+    function openPlaylistDetail(idx) {
+      curPlIdx = idx;
+      const pl = APPLE_PLAYLISTS[idx];
+      document.getElementById("music-list-view").classList.add("hidden");
+      document.getElementById("music-detail-view").classList.remove("hidden");
+      document.getElementById("pl-hero-title").textContent = pl.name;
+      document.getElementById("pl-hero-cover").innerHTML = pl.cover ? '<img src="' + pl.cover + '" style="width:100%;height:100%;object-fit:cover;">' : pl.badge;
+      document.getElementById("pl-apple-link").href = pl.appleUrl || "https://music.apple.com/";
+
+      const tWrap = document.getElementById("pl-track-list");
+      tWrap.innerHTML = "";
+      if (!pl.tracks.length) {
+        tWrap.innerHTML = '<div style="text-align:center;color:#8e8e93;font-size:13px;padding:16px 0;">곡이 아직 없습니다.</div>';
+      } else {
+        pl.tracks.forEach(function (t, ti) {
+          const tr = document.createElement("div");
+          tr.style.cssText = "display:flex;align-items:center;justify-content:space-between;padding:9px 2px;border-bottom:1px solid #f2f2f7;cursor:pointer;";
+          tr.innerHTML = '<div><div style="font-size:14px;font-weight:600;">' + t.title + '</div><div style="font-size:12px;color:#8e8e93;">' + t.artist + '</div></div><span style="color:#8e8e93;font-size:14px;">•••</span>';
+          tr.addEventListener("click", function () { playTrack(idx, ti); });
+          tWrap.appendChild(tr);
+        });
+      }
+      document.getElementById("apple-embed-wrap").innerHTML = pl.embedUrl
+        ? '<iframe allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" frameborder="0" height="175" style="width:100%;overflow:hidden;border-radius:12px;" src="' + pl.embedUrl + '"></iframe>'
+        : "";
+    }
+    function playTrack(plIdx, tIdx) {
+      const t = APPLE_PLAYLISTS[plIdx].tracks[tIdx];
+      if (!t) return;
+      curPlIdx = plIdx; curTrackIdx = tIdx;
+      document.getElementById("mini-title").textContent = t.title;
+      document.getElementById("mini-artist").textContent = t.artist;
+      if (t.appleUrl) {
+        window.open(t.appleUrl, "_blank", "noopener");
+      }
+      if (t.embedUrl) {
+        document.getElementById("apple-embed-wrap").innerHTML = '<iframe allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" frameborder="0" height="175" style="width:100%;overflow:hidden;border-radius:12px;" src="' + t.embedUrl + '"></iframe>';
+      }
+      if (t.audio) {
+        musicAudio.src = t.audio;
+        musicAudio.play().catch(function () {});
+        document.getElementById("mini-play-btn").innerHTML = ICON_PAUSE;
+      }
+    }
+    document.getElementById("pl-search").addEventListener("input", renderMusicList);
+    document.getElementById("btn-back-pl").addEventListener("click", function () {
+      document.getElementById("music-detail-view").classList.add("hidden");
+      document.getElementById("music-list-view").classList.remove("hidden");
+    });
+    document.getElementById("btn-play-pl").addEventListener("click", function () {
+      if (APPLE_PLAYLISTS[curPlIdx].tracks.length) playTrack(curPlIdx, 0);
+    });
+    document.getElementById("btn-shuffle").addEventListener("click", function () {
+      const list = APPLE_PLAYLISTS[curPlIdx].tracks;
+      if (list.length) playTrack(curPlIdx, Math.floor(Math.random() * list.length));
+    });
+    document.getElementById("mini-play-btn").addEventListener("click", function () {
+      if (!musicAudio.src) return;
+      if (musicAudio.paused) { musicAudio.play().catch(function () {}); document.getElementById("mini-play-btn").innerHTML = ICON_PAUSE; }
+      else { musicAudio.pause(); document.getElementById("mini-play-btn").innerHTML = ICON_PLAY; }
+    });
+    document.getElementById("mini-next-btn").addEventListener("click", function () {
+      const list = APPLE_PLAYLISTS[curPlIdx].tracks;
+      if (list.length) playTrack(curPlIdx, (curTrackIdx + 1) % list.length);
+    });
+    renderMusicList();
+  });
+</script>
+</body>
+</html>

@@ -187,6 +187,14 @@
     .cal-h { font-size: 11px; color: #8e8e93; font-weight: 600; padding-bottom: 6px; }
     .cal-d { height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; cursor: pointer; }
     .cal-d.sel { background: #111; color: #fff; font-weight: 700; }
+    .cal-dots { display: flex; gap: 3px; justify-content: center; align-items: center; min-height: 6px; margin-top: 2px; }
+    .cal-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+    .cal-dot.pink { background: #ff6b9d; }
+    .cal-dot.red { background: #ff3b30; }
+    .cal-dot.gray { background: #8e8e93; }
+    .cal-dot.green { background: #34c759; }
+    .cal-d.has-dot { height: 44px; border-radius: 14px; flex-direction: column; gap: 1px; }
+    .cal-d.sel .cal-dot { box-shadow: 0 0 0 1px #fff; }
     .cal-box { margin-top: 14px; background: #fff; border-radius: 14px; padding: 14px; font-size: 13.5px; }
 
     /* 음악 */
@@ -389,12 +397,22 @@
     <div class="view app-screen hidden" id="view-calendar">
       <div class="memo-topbar" style="background:#fff;border-bottom:1px solid #e5e5ea;">
         <button type="button" class="pill-btn" data-go="home">〈 홈</button>
-        <strong style="font-size:15px;">2026년 12월</strong>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="pill-btn" id="cal-prev" style="padding:0 9px;height:30px;">‹</button>
+          <strong id="cal-month-title" style="font-size:15px;">2026년 12월</strong>
+          <button type="button" class="pill-btn" id="cal-next" style="padding:0 9px;height:30px;">›</button>
+        </div>
         <span style="width:52px;"></span>
       </div>
       <div class="app-body">
         <div class="cal-grid" id="cal-grid"></div>
         <div class="cal-box" id="cal-box">12월 23일 · 기록</div>
+        <div class="cal-box" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px 14px;font-size:12px;color:#3a3a3c;">
+          <span><i class="cal-dot pink" style="margin-right:4px;"></i>기념일·영화</span>
+          <span><i class="cal-dot red" style="margin-right:4px;"></i>생일</span>
+          <span><i class="cal-dot gray" style="margin-right:4px;"></i>학사·절기</span>
+          <span><i class="cal-dot green" style="margin-right:4px;"></i>여행</span>
+        </div>
       </div>
       <div class="app-home-bar" data-go="home"></div>
     </div>
@@ -508,9 +526,33 @@
       { name: "Zzz...", cover: "", badge: "♪", appleUrl: "https://music.apple.com/", embedUrl: "", tracks: [] }
     ];
 
-    const EVENTS = { 23: "수요일 기록", 25: "크리스마스" };
+    const CALENDAR_ITEMS = [
+      { start: "2026-07-09", end: "2026-07-09", color: "pink", label: "주원이 처음 만난 날" },
+      { start: "2026-08-24", end: "2026-08-24", color: "pink", label: "주원이랑 영화 <물에 빠진 나이프>" },
+      { start: "2026-08-27", end: "2026-08-27", color: "pink", label: "50일 ♡" },
+      { start: "2026-09-19", end: "2026-09-19", color: "pink", label: "주원이랑 영화 <불신 지옥>" },
+      { start: "2026-10-16", end: "2026-10-16", color: "pink", label: "100일 ♡" },
+      { start: "2026-07-19", end: "2026-07-19", color: "red", label: "애기 생일" },
+      { start: "2026-09-01", end: "2026-09-01", color: "gray", label: "개강" },
+      { start: "2026-12-21", end: "2026-12-21", color: "gray", label: "종강" },
+      { start: "2026-12-25", end: "2026-12-25", color: "gray", label: "크리스마스" },
+      { start: "2026-07-26", end: "2026-08-01", color: "green", label: "코타키나발루 (7/26~8/1)" },
+      { start: "2027-01-01", end: "2027-01-02", color: "green", label: "부산 (1/1~1/2)" }
+    ];
+
+    const MONTHS = [
+      { year: 2026, month: 7, days: 31, startDow: 3 },
+      { year: 2026, month: 8, days: 31, startDow: 6 },
+      { year: 2026, month: 9, days: 30, startDow: 2 },
+      { year: 2026, month: 10, days: 31, startDow: 4 },
+      { year: 2026, month: 11, days: 30, startDow: 0 },
+      { year: 2026, month: 12, days: 31, startDow: 2 },
+      { year: 2027, month: 1, days: 31, startDow: 5 }
+    ];
 
     let pin = "", liked = false, activeNoteIdx = 0, curPlIdx = 0, curTrackIdx = 0;
+    let curMonthIdx = 5;
+    let selectedIso = "2026-12-23";
     const musicAudio = document.getElementById("music-audio");
 
     function updateTime() {
@@ -642,22 +684,72 @@
       document.getElementById("lightbox").classList.add("hidden");
     });
 
-    const calGrid = document.getElementById("cal-grid");
-    ["일", "월", "화", "수", "목", "금", "토"].forEach(function (d) {
-      calGrid.innerHTML += '<div class="cal-h">' + d + '</div>';
-    });
-    for (let i = 0; i < 2; i++) calGrid.innerHTML += '<div></div>';
-    for (let d = 1; d <= 31; d++) {
-      const el = document.createElement("div");
-      el.className = "cal-d" + (d === 23 ? " sel" : "");
-      el.textContent = d;
-      el.addEventListener("click", function () {
-        document.querySelectorAll(".cal-d").forEach(function (x) { x.classList.remove("sel"); });
-        el.classList.add("sel");
-        document.getElementById("cal-box").textContent = EVENTS[d] ? "12월 " + d + "일 · " + EVENTS[d] : "12월 " + d + "일 · 기록 없음";
-      });
-      calGrid.appendChild(el);
+    function toIso(y, m, d) {
+      return y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
     }
+
+    function getItemsForDate(iso) {
+      return CALENDAR_ITEMS.filter(function (it) {
+        return it.start <= iso && iso <= it.end;
+      });
+    }
+
+    function renderCalendar() {
+      const meta = MONTHS[curMonthIdx];
+      document.getElementById("cal-month-title").textContent = meta.year + "년 " + meta.month + "월";
+
+      const grid = document.getElementById("cal-grid");
+      grid.innerHTML = "";
+      ["일", "월", "화", "수", "목", "금", "토"].forEach(function (d) {
+        grid.innerHTML += '<div class="cal-h">' + d + '</div>';
+      });
+      for (let i = 0; i < meta.startDow; i++) {
+        grid.innerHTML += '<div></div>';
+      }
+
+      for (let d = 1; d <= meta.days; d++) {
+        const iso = toIso(meta.year, meta.month, d);
+        const items = getItemsForDate(iso);
+        const colors = items.map(function (it) { return it.color; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+        const el = document.createElement("div");
+        el.className = "cal-d" + (colors.length ? " has-dot" : "") + (iso === selectedIso ? " sel" : "");
+        const dotsHtml = colors.map(function (c) { return '<span class="cal-dot ' + c + '"></span>'; }).join("");
+        el.innerHTML = '<span>' + d + '</span><span class="cal-dots">' + dotsHtml + '</span>';
+        el.addEventListener("click", function () {
+          selectedIso = iso;
+          renderCalendar();
+        });
+        grid.appendChild(el);
+      }
+
+      const parts = selectedIso.split("-");
+      const selItems = getItemsForDate(selectedIso);
+      const box = document.getElementById("cal-box");
+      if (!selItems.length) {
+        box.textContent = Number(parts[1]) + "월 " + Number(parts[2]) + "일 · 기록 없음";
+      } else {
+        box.innerHTML = "<strong>" + Number(parts[1]) + "월 " + Number(parts[2]) + "일</strong><br>" +
+          selItems.map(function (it) {
+            return '<div style="margin-top:6px;display:flex;align-items:center;gap:6px;"><span class="cal-dot ' + it.color + '"></span><span>' + it.label + '</span></div>';
+          }).join("");
+      }
+    }
+
+    document.getElementById("cal-prev").addEventListener("click", function () {
+      if (curMonthIdx > 0) {
+        curMonthIdx--;
+        selectedIso = toIso(MONTHS[curMonthIdx].year, MONTHS[curMonthIdx].month, 1);
+        renderCalendar();
+      }
+    });
+    document.getElementById("cal-next").addEventListener("click", function () {
+      if (curMonthIdx < MONTHS.length - 1) {
+        curMonthIdx++;
+        selectedIso = toIso(MONTHS[curMonthIdx].year, MONTHS[curMonthIdx].month, 1);
+        renderCalendar();
+      }
+    });
+    renderCalendar();
 
     function renderMusicList() {
       const q = (document.getElementById("pl-search").value || "").trim().toLowerCase();

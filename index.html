@@ -150,8 +150,13 @@
       color: #111; cursor: pointer;
     }
     .pill-group {
-      display: inline-flex; align-items: center; gap: 16px; height: 42px; padding: 0 18px;
-      border-radius: 999px; background: #f9f9fb; border: 1px solid #e5e5ea; font-size: 16px;
+      display: inline-flex; align-items: center; gap: 18px; height: 48px; padding: 0 20px;
+      border-radius: 999px; background: rgba(255,255,255,0.94); border: 1px solid #e5e5ea;
+      color: #111;
+    }
+    .memo-tool-btn {
+      border: 0; background: transparent; color: #111; cursor: pointer;
+      display: grid; place-items: center; padding: 2px;
     }
 
     /* 메모 목록 & 상세 */
@@ -162,9 +167,10 @@
     .memo-list-title { font-size: 15px; font-weight: 700; color: #111; margin-bottom: 3px; }
     .memo-list-sub { font-size: 12px; color: #8e8e93; }
     .memo-detail { background: #fff; min-height: 100%; display: flex; flex-direction: column; z-index: 25; padding-top: 46px; }
-    .memo-content { flex: 1; overflow-y: auto; padding: 8px 18px 80px; }
+    .memo-content { flex: 1; overflow-y: auto; padding: 8px 18px 92px; }
     .memo-detail-title { font-size: 24px; font-weight: 800; color: #111; margin-bottom: 14px; }
     .memo-body-text { font-size: 15px; line-height: 1.68; color: #1c1c1e; white-space: pre-line; }
+    .memo-caption-text { font-size: 15px; line-height: 1.6; color: #1c1c1e; margin-top: 12px; }
     .memo-section-label { font-size: 15px; font-weight: 700; color: #111; margin: 16px 0 6px; }
     .memo-check-row {
       display: flex; align-items: flex-start; gap: 10px; padding: 5px 0;
@@ -183,13 +189,18 @@
     .memo-check-row.done .memo-check-text {
       color: #8e8e93; text-decoration: line-through;
     }
-    .memo-empty-note { font-size: 14px; color: #8e8e93; }
-    .memo-img { width: 100%; border-radius: 12px; margin-top: 12px; object-fit: cover; }
+    .memo-img { width: 100%; border-radius: 14px; margin-top: 6px; object-fit: cover; }
     .memo-toolbar {
       position: absolute; left: 14px; right: 14px; bottom: 26px;
       display: flex; justify-content: space-between; align-items: center; pointer-events: none;
     }
-    .memo-toolbar .pill-group, .memo-toolbar .pill-btn { pointer-events: auto; box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+    .memo-toolbar .pill-group, .memo-toolbar .memo-edit-pill {
+      pointer-events: auto; box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+    }
+    .memo-edit-pill {
+      width: 48px; height: 48px; border-radius: 999px; border: 1px solid #e5e5ea;
+      background: rgba(255,255,255,0.94); color: #111; display: grid; place-items: center; cursor: pointer;
+    }
 
     /* 사진첩 */
     .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
@@ -335,10 +346,17 @@
         <div class="dock-item" id="dock-notes">
           <div class="dock-icon">
             <svg viewBox="0 0 100 100">
-              <rect width="100" height="100" fill="#f7f7f9"/>
-              <rect width="100" height="28" fill="#ffcc00"/>
-              <line x1="18" y1="48" x2="82" y2="48" stroke="#c7c7cc" stroke-width="5" stroke-linecap="round"/>
-              <line x1="18" y1="68" x2="82" y2="68" stroke="#c7c7cc" stroke-width="5" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="notesTopGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffd60a"/>
+                  <stop offset="100%" stop-color="#ffcc00"/>
+                </linearGradient>
+              </defs>
+              <rect width="100" height="100" fill="#ffffff"/>
+              <rect width="100" height="27" fill="url(#notesTopGrad)"/>
+              <line x1="0" y1="45" x2="100" y2="45" stroke="#d8d8de" stroke-width="2.2"/>
+              <line x1="0" y1="63" x2="100" y2="63" stroke="#d8d8de" stroke-width="2.2"/>
+              <line x1="0" y1="81" x2="100" y2="81" stroke="#d8d8de" stroke-width="2.2"/>
             </svg>
           </div>
           <span class="dock-label">메모</span>
@@ -394,10 +412,32 @@
       <div class="memo-content" id="memo-detail-body"></div>
       <div class="memo-toolbar">
         <div class="pill-group">
-          <span id="btn-list-from-note" style="cursor:pointer;">≡</span>
-          <span style="cursor:pointer;">Ⓐ</span>
+          <button type="button" class="memo-tool-btn" id="btn-list-from-note" title="체크리스트">
+            <svg width="24" height="18" viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="4.5" cy="5" r="2.8" fill="currentColor"/><path d="M3.5 5l.8.8 1.5-1.6" stroke="#fff" stroke-width="1.3"/>
+              <line x1="11" y1="5" x2="25" y2="5"/>
+              <circle cx="4.5" cy="15" r="2.8"/>
+              <line x1="11" y1="15" x2="25" y2="15"/>
+            </svg>
+          </button>
+          <button type="button" class="memo-tool-btn" id="btn-attach-note" title="첨부">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.9-9.9a4 4 0 0 1 5.7 5.7l-9.9 9.9a2 2 0 0 1-2.8-2.8l8.5-8.5"/>
+            </svg>
+          </button>
+          <button type="button" class="memo-tool-btn" id="btn-draw-note" title="그리기">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 6.5l3 6.5v3.5H9V13l3-6.5z" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
         </div>
-        <button type="button" class="pill-btn" style="width:42px;height:42px;justify-content:center;padding:0;" id="btn-edit-note">✎</button>
+        <button type="button" class="memo-edit-pill" id="btn-edit-note" title="메모 목록">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>
+            <path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </button>
       </div>
       <div class="app-home-bar" data-go="home"></div>
     </div>
@@ -522,7 +562,7 @@
         title: "무렵",
         date: "2026. 12. 23. 기록",
         type: "text",
-        body: "손목의 은색 팔찌, 파란 모자, 회색 맨투맨, 축구화, 반듯한 콧대, 투박한 손의 온도, 웃을 때 보이는 아이 같은 얼굴, 갈라지던 목소리와 울기 직전의 눈빛, 음악과 영화 취향, 이상한 고집, 정리 습관, 바짝 자른 손톱, 장바구니, 물 묻힌 휴지, 자존심, 비겁함, 다 보이는 거짓말, 정, 아픔, 무너짐, 식탐, 어지러움, 무거움과 가벼움, 진짜와 가짜, 바닥을 보며 걸을 때의 걸음걸이, 뒷모습, 어리석음과 지혜로움, 든든함, 노력, 고통, 숨죽임, 낭만, 꿈결.",
+        body: "손목의 은색 팔찌, 파란 모자, 회색 맨투맨, 축구화, 반듯한 콧대, 투박한 손의 온도, 웃을 때 보이는 아이 같은 얼굴, 갈라지던 목소리와 울기 직전의 눈빛, 음 악과 영화 취향, 이상한 고집, 정리 습관, 바짝 자른 손톱, 장바구니, 물 묻힌 휴지, 자존심, 비겁함, 다 보 이는 거짓말, 정, 아픔, 무너짐, 식탐, 어지러움, 무거 움과 가벼움, 진짜와 가짜, 바닥을 보며 걸을 때의 걸 음걸이, 뒷모습, 어리석음과 지혜로움, 든든함, 노력, 고통, 숨죽임, 낭만, 꿈결.",
         image: ""
       },
       {
@@ -582,9 +622,9 @@
         id: "dwaebyeongi",
         title: "돼병이",
         date: "2026. 12. 23. 기록",
-        type: "empty",
-        body: "",
-        image: ""
+        type: "photo_note",
+        image: "IMG_3007.jpeg",
+        caption: "내가 좋아하는 애"
       }
     ];
 
@@ -729,7 +769,7 @@
     document.getElementById("dock-music").addEventListener("click", function () { openView("music"); });
 
     function getNotePreview(n) {
-      if (n.type === "empty") return n.date + " · 내용 없음";
+      if (n.type === "photo_note") return n.date + (n.caption ? " · " + n.caption : "");
       if (n.type === "checklist") {
         const first = (n.sections[0] && n.sections[0].items[0]) || "";
         return n.date + (first ? " · " + first : "");
@@ -744,6 +784,7 @@
         .filter(function (n) {
           if (!q) return true;
           if (n.title.toLowerCase().includes(q)) return true;
+          if (n.caption && n.caption.toLowerCase().includes(q)) return true;
           if (n.body && n.body.toLowerCase().includes(q)) return true;
           if (n.sections) {
             return n.sections.some(function (s) {
@@ -764,7 +805,7 @@
     }
 
     function getNotePlainText(n) {
-      if (n.type === "empty") return n.title;
+      if (n.type === "photo_note") return n.title + (n.caption ? "\n\n" + n.caption : "");
       if (n.type === "checklist") {
         const lines = [n.title];
         n.sections.forEach(function (s) {
@@ -807,11 +848,26 @@
             container.appendChild(row);
           });
         });
-      } else if (n.type === "empty") {
-        const emptyEl = document.createElement("div");
-        emptyEl.className = "memo-empty-note";
-        emptyEl.textContent = "";
-        container.appendChild(emptyEl);
+      } else if (n.type === "photo_note") {
+        if (n.image) {
+          const img = document.createElement("img");
+          img.className = "memo-img";
+          img.src = n.image;
+          img.alt = n.title;
+          img.style.cursor = "pointer";
+          img.addEventListener("click", function () {
+            document.getElementById("lightbox-img").src = n.image;
+            document.getElementById("lightbox-cap").textContent = n.caption || n.title;
+            document.getElementById("lightbox").classList.remove("hidden");
+          });
+          container.appendChild(img);
+        }
+        if (n.caption) {
+          const cap = document.createElement("div");
+          cap.className = "memo-caption-text";
+          cap.textContent = n.caption;
+          container.appendChild(cap);
+        }
       } else {
         const bodyEl = document.createElement("div");
         bodyEl.className = "memo-body-text";
@@ -832,6 +888,8 @@
     document.getElementById("note-search").addEventListener("input", renderNotesList);
     document.getElementById("btn-back-notes").addEventListener("click", openNotesList);
     document.getElementById("btn-list-from-note").addEventListener("click", openNotesList);
+    document.getElementById("btn-attach-note").addEventListener("click", function () { openView("photos"); });
+    document.getElementById("btn-draw-note").addEventListener("click", openNotesList);
     document.getElementById("btn-edit-note").addEventListener("click", openNotesList);
     document.getElementById("btn-lock-from-note").addEventListener("click", lockPhone);
     document.getElementById("btn-copy-note").addEventListener("click", function () {

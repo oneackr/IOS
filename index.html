@@ -709,3 +709,37 @@
       document.getElementById("mini-title").textContent = t.title;
       document.getElementById("mini-artist").textContent = t.artist;
       if (t.embedUrl) {
+        document.getElementById("apple-embed-wrap").innerHTML = '<iframe allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" frameborder="0" height="175" style="width:100%;overflow:hidden;border-radius:12px;" src="' + t.embedUrl + '"></iframe>';
+      }
+      if (t.audio) {
+        musicAudio.src = t.audio;
+        musicAudio.play().catch(function () {});
+        document.getElementById("mini-play-btn").textContent = "❚❚";
+      }
+    }
+    document.getElementById("pl-search").addEventListener("input", renderMusicList);
+    document.getElementById("btn-back-pl").addEventListener("click", function () {
+      document.getElementById("music-detail-view").classList.add("hidden");
+      document.getElementById("music-list-view").classList.remove("hidden");
+    });
+    document.getElementById("btn-play-pl").addEventListener("click", function () {
+      if (APPLE_PLAYLISTS[curPlIdx].tracks.length) playTrack(curPlIdx, 0);
+    });
+    document.getElementById("btn-shuffle").addEventListener("click", function () {
+      const list = APPLE_PLAYLISTS[curPlIdx].tracks;
+      if (list.length) playTrack(curPlIdx, Math.floor(Math.random() * list.length));
+    });
+    document.getElementById("mini-play-btn").addEventListener("click", function () {
+      if (!musicAudio.src) return;
+      if (musicAudio.paused) { musicAudio.play().catch(function () {}); document.getElementById("mini-play-btn").textContent = "❚❚"; }
+      else { musicAudio.pause(); document.getElementById("mini-play-btn").textContent = "▶"; }
+    });
+    document.getElementById("mini-next-btn").addEventListener("click", function () {
+      const list = APPLE_PLAYLISTS[curPlIdx].tracks;
+      if (list.length) playTrack(curPlIdx, (curTrackIdx + 1) % list.length);
+    });
+    renderMusicList();
+  });
+</script>
+</body>
+</html>
